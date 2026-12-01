@@ -13,6 +13,8 @@ interface Badge {
 }
 
 const stamps = (d: Partial<PlayerDoc>) => d.stamps?.length ?? 0;
+const n = (v: unknown) => (typeof v === "number" ? v : 0);
+const globes = (d: Partial<PlayerDoc>) => (d.found ?? []).filter((id) => id.startsWith("g-")).length;
 const bought = (d: Partial<PlayerDoc>) => Object.values(d.purchases ?? {}).reduce((a, n) => a + (n > 0 ? 1 : 0), 0);
 
 export const BADGES: Badge[] = [
@@ -23,6 +25,16 @@ export const BADGES: Badge[] = [
   { key: "world-traveller", name: "World Traveller", description: "Collect 6 passport stamps.", icon: "🗺️", rarity: "rare", earned: (d) => stamps(d) >= 6 },
   { key: "souvenir-shopper", name: "Souvenir Shopper", description: "Buy something in an airport shop.", icon: "🛍️", rarity: "common", earned: (d) => bought(d) >= 1 },
   { key: "big-spender", name: "Big Spender", description: "Buy 5 different things.", icon: "💳", rarity: "rare", earned: (d) => bought(d) >= 5 },
+  { key: "regular", name: "Regular", description: "Log in 7 days in a row.", icon: "📅", rarity: "uncommon", earned: (d) => n(d.daily?.streak) >= 7 },
+  { key: "devoted", name: "Devoted Traveller", description: "Log in 30 days in a row.", icon: "🔥", rarity: "epic", earned: (d) => n(d.daily?.streak) >= 30 },
+  { key: "mission-starter", name: "On a Mission", description: "Complete 5 missions.", icon: "🎯", rarity: "common", earned: (d) => n(d.missionsDone) >= 5 },
+  { key: "mission-master", name: "Mission Master", description: "Complete 50 missions.", icon: "🏅", rarity: "rare", earned: (d) => n(d.missionsDone) >= 50 },
+  { key: "silver-flyer", name: "Silver Flyer", description: "Reach Silver frequent-flyer status.", icon: "🥈", rarity: "uncommon", earned: (d) => n(d.xp) >= 600 },
+  { key: "gold-flyer", name: "Gold Flyer", description: "Reach Gold frequent-flyer status.", icon: "🥇", rarity: "rare", earned: (d) => n(d.xp) >= 2000 },
+  { key: "platinum-flyer", name: "Platinum Flyer", description: "Reach Platinum frequent-flyer status.", icon: "💎", rarity: "legendary", earned: (d) => n(d.xp) >= 5000 },
+  { key: "globe-hunter", name: "Globe Hunter", description: "Find 10 hidden snow globes.", icon: "🔮", rarity: "uncommon", earned: (d) => globes(d) >= 10 },
+  { key: "globe-master", name: "Globe Master", description: "Find every hidden snow globe.", icon: "❄️", rarity: "legendary", earned: (d) => globes(d) >= 48 },
+  { key: "style-icon", name: "Style Icon", description: "Own 3 travel cosmetics.", icon: "🧳", rarity: "uncommon", earned: (d) => (d.owned ?? []).length >= 3 },
 ];
 
 const base = () => {

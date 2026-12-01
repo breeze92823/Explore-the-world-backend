@@ -3,7 +3,7 @@ import { WorldState, PlayerState } from "./schema/WorldState.js";
 import { GUEST_ID_PREFIX, NAME_MAX, PFP_MAX_LEN, RECONNECT_SECONDS, ROOM_MAX_CLIENTS } from "../constants.js";
 import { getPlayers, type PlayerDoc } from "../db.js";
 import { sanitizeProgress } from "../sanitize.js";
-import { applyAvatar, applyEmote, applyPose } from "../presence.js";
+import { applyAvatar, applyEmote, applyFlair, applyPose } from "../presence.js";
 import { verifyAdReward } from "../ads.js";
 import { reportScores } from "../leaderboard.js";
 import { resolveIdentity } from "../identity.js";
@@ -94,6 +94,11 @@ export class WorldRoom extends Room<{ state: WorldState }> {
       const p = this.state.players.get(client.sessionId);
       if (p) applyAvatar(p, msg);
     },
+    // Frequent-flyer tier + name tag style + trail, relayed so the others draw them.
+    setFlair: (client: Client, msg: unknown) => {
+      const p = this.state.players.get(client.sessionId);
+      if (p) applyFlair(p, msg);
+    },
     // Re-states identity after a login/logout that happens AFTER join (a guest who signs in
     // mid-session). The server answers with progress/noProgress for the new identity.
     identify: async (client: Client, msg: { username?: string; userId?: string; token?: string; pfp?: string }) => {
@@ -111,13 +116,14 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     },
   };
 
-  async onJoin(client: Client, options?: { username?: string; userId?: string; token?: string; pfp?: string; pose?: unknown; avatar?: string }) {
+  async onJoin(client: Client, options?: { username?: string; userId?: string; token?: string; pfp?: string; pose?: unknown; avatar?: string; flair?: string }) {
     const p = new PlayerState();
     p.username = sanitizeName(options?.username);
     p.pfp = sanitizePfp(options?.pfp);
     // Presence from the join options, so the others draw the newcomer right away.
     applyPose(p, options?.pose);
     applyAvatar(p, options);
+    applyFlair(p, options);
     this.state.players.set(client.sessionId, p);
     // The client-sent userId is only a claim: the Bloxity token decides (identity.ts).
     const id = await resolveIdentity(options?.userId, options?.token);

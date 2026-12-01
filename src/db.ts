@@ -15,8 +15,31 @@ export interface PlayerDoc {
   flights?: number; // completed take-offs
   playtime?: number; // s with the game visible
   lastSeen?: number; // epoch ms of the last activity
+  // Engagement (client src/progress.js); all optional, older saves simply lack them.
+  daily?: { last: string; streak: number }; // last claimed UTC day + login streak
+  missions?: SavedMissions; // today's + this week's missions
+  missionsDone?: number; // missions claimed, ever
+  xp?: number; // frequent-flyer points (tier = Bronze/Silver/Gold/Platinum)
+  found?: string[]; // snow globe + postcard ids collected
+  owned?: string[]; // cosmetic ids bought with coins
+  equipped?: Record<string, string>; // slot (bag | trail | tag) -> cosmetic id
+  best?: Record<string, number>; // seat-screen game -> best score
+  week?: { id: string; flights: number }; // flights this ISO week (weekly leaderboard)
   version: number;
   updatedAt: Date;
+}
+
+export interface SavedMission {
+  id: string;
+  n: number; // progress
+  c: boolean; // reward claimed
+  s?: string[]; // distinct values seen (e.g. cities), for "different" missions
+}
+export interface SavedMissions {
+  day: string;
+  d: SavedMission[];
+  week: string;
+  w: SavedMission[];
 }
 
 export interface SavedStamp {

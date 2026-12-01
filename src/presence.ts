@@ -1,4 +1,4 @@
-import { AVATAR_MAX_LEN, POSE_BOUNDS } from "./constants.js";
+import { AVATAR_MAX_LEN, FLAIR_PATTERN, POSE_BOUNDS } from "./constants.js";
 import type { PlayerState } from "./rooms/schema/WorldState.js";
 
 // Presence: what the other clients need to draw a player in the airport (client remotePlayers.js).
@@ -30,4 +30,11 @@ export function applyEmote(p: PlayerState, msg: unknown): void {
 export function applyAvatar(p: PlayerState, msg: unknown): void {
   const a = (msg as { avatar?: unknown })?.avatar;
   if (typeof a === "string" && a.length <= AVATAR_MAX_LEN) p.avatar = a;
+}
+
+// `setFlair` { flair }: "<tier>.<tag>.<trail>" (frequent-flyer tier, name tag style, footstep trail), slugs only.
+// Cosmetic: the others colour this player's name tag and draw the trail from it.
+export function applyFlair(p: PlayerState, msg: unknown): void {
+  const f = (msg as { flair?: unknown })?.flair;
+  if (typeof f === "string" && FLAIR_PATTERN.test(f)) p.flair = f;
 }
