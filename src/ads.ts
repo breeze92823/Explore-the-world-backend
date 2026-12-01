@@ -2,7 +2,7 @@
 // finished: POST {BLOXITY_API_URL}/v1/ads/reward/verify { gameSlug, rewardToken } -> { valid }.
 // Tokens are single-use and valid 5 minutes on Bloxity's side; we also remember the ones we saw.
 // Local dev has no BLOXITY_API_URL, so there any token counts (Bloxity's preview ads are test ads anyway).
-const GAME_SLUG = process.env.BLOXITY_GAME_ID || "bowling-roll";
+const GAME_SLUG = process.env.BLOXITY_GAME_ID || "explore-the-world";
 const seen = new Set<string>();
 
 export async function verifyAdReward(token: unknown): Promise<boolean> {

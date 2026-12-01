@@ -10,7 +10,7 @@ export interface Identity {
   verified: boolean;
 }
 
-const GAME_SLUG = process.env.BLOXITY_GAME_ID || "bowling-roll";
+const GAME_SLUG = process.env.BLOXITY_GAME_ID || "explore-the-world";
 
 export async function resolveIdentity(claimedId: unknown, token: unknown): Promise<Identity> {
   const claimed = typeof claimedId === "string" ? claimedId : "";
