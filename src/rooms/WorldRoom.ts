@@ -3,7 +3,9 @@ import { WorldState, PlayerState } from "./schema/WorldState.js";
 import { GUEST_ID_PREFIX, NAME_MAX, PFP_MAX_LEN, RECONNECT_SECONDS, ROOM_MAX_CLIENTS } from "../constants.js";
 import { getPlayers, type PlayerDoc } from "../db.js";
 import { sanitizeProgress } from "../sanitize.js";
-import { applyAvatar, applyPose } from "../presence.js";
+import { applyAvatar, applyEmote, applyPose } from "../presence.js";
+import { verifyAdReward } from "../ads.js";
+import { reportScores } from "../leaderboard.js";
 import { resolveIdentity } from "../identity.js";
 import { awardEarned } from "../badges.js";
 
@@ -37,6 +39,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
   private legacyIds = new Map<string, string>();
   // Last badge check per session, so a stream of saves hits the Bloxity API at most every 30 s.
   private badgeAt = new Map<string, number>();
+  private adAt = new Map<string, number>();
 
   messages = {
     // Debounced push of the client's whole progress. Upserts, so a first save creates the document.
@@ -63,6 +66,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
         if (now - (this.badgeAt.get(client.sessionId) ?? 0) > 30_000) {
           this.badgeAt.set(client.sessionId, now);
           void awardEarned(userId, patch);
+          void reportScores(userId, patch);
         }
       } catch (err) {
         console.warn("[WorldRoom] saveProgress failed", err);
@@ -72,6 +76,19 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     pose: (client: Client, msg: unknown) => {
       const p = this.state.players.get(client.sessionId);
       if (p) applyPose(p, msg);
+    },
+    // Emote start/stop ({ id } / { id: "" }), relayed through the roster so the others play it too.
+    emote: (client: Client, msg: unknown) => {
+      const p = this.state.players.get(client.sessionId);
+      if (p) applyEmote(p, msg);
+    },
+    // A finished rewarded ad: the client sends Bloxity's rewardToken and only grants its coins once we confirm it.
+    adReward: async (client: Client, msg: { token?: unknown }) => {
+      const now = Date.now();
+      if (now - (this.adAt.get(client.sessionId) ?? 0) < 5000) return client.send("adRewardResult", { ok: false });
+      this.adAt.set(client.sessionId, now);
+      const ok = await verifyAdReward(msg?.token);
+      client.send("adRewardResult", { ok });
     },
     setAvatar: (client: Client, msg: unknown) => {
       const p = this.state.players.get(client.sessionId);
@@ -143,6 +160,7 @@ export class WorldRoom extends Room<{ state: WorldState }> {
     this.loaded.delete(sessionId);
     this.legacyIds.delete(sessionId);
     this.badgeAt.delete(sessionId);
+    this.adAt.delete(sessionId);
   }
 
   // Client-trusted Bloxity user id (guest ids are dropped, see GUEST_ID_PREFIX). A forged id can
