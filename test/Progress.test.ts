@@ -119,3 +119,40 @@ describe("presence", () => {
     assert.strictEqual(p.avatar, "{\"a\":1}");
   });
 });
+
+describe("engagement save fields", () => {
+  let colyseus: ColyseusTestServer<typeof appConfig>;
+  before(async () => (colyseus = await testServer()));
+  beforeEach(async () => await colyseus.cleanup());
+  afterEach(() => __setPlayersForTest(null));
+
+  it("bounds daily, missions, xp, globes, cosmetics, scores and the weekly count", async () => {
+    const fake = fakePlayers();
+    __setPlayersForTest(fake);
+    const room = await colyseus.createRoom<WorldState>("world", {});
+    const c = await colyseus.connectTo(room, { userId: "e1", flair: "gold.tag-star.trail-snow" });
+    c.onMessage("noProgress", () => {});
+    fake.release();
+    await sleep(150);
+    assert.strictEqual(room.state.players.get(c.sessionId)?.flair, "gold.tag-star.trail-snow");
+    c.send("saveProgress", {
+      daily: { last: "2026-12-01", streak: 3.7 },
+      missions: { day: "2026-12-01<script>", d: [{ id: "fly1", n: 1, c: true }, { id: "bad id", n: 1 }], week: "2026-W49", w: [{ id: "cities3", n: 2, c: false, s: ["NPL", "CDG", "x y"] }] },
+      missionsDone: 4, xp: -10, found: ["g-air-1", "g-air-1", "<b>"], owned: ["bag-candy"], equipped: { bag: "bag-candy", trail: "nope nope" },
+      best: { snow: 14, tap: "x" }, week: { id: "2026-W49", flights: 2 },
+    });
+    c.send("setFlair", { flair: "<img>" });
+    await sleep(150);
+    const doc = fake.docs.get("e1")! as any;
+    assert.deepStrictEqual(doc.daily, { last: "2026-12-01", streak: 3 });
+    assert.strictEqual(doc.missions.day, "", "a malformed day is dropped");
+    assert.deepStrictEqual(doc.missions.d, [{ id: "fly1", n: 1, c: true }]);
+    assert.deepStrictEqual(doc.missions.w[0].s, ["NPL", "CDG"]);
+    assert.strictEqual(doc.xp, 0);
+    assert.deepStrictEqual(doc.found, ["g-air-1"]);
+    assert.deepStrictEqual(doc.equipped, { bag: "bag-candy" });
+    assert.deepStrictEqual(doc.best, { snow: 14 });
+    assert.deepStrictEqual(doc.week, { id: "2026-W49", flights: 2 });
+    assert.strictEqual(room.state.players.get(c.sessionId)?.flair, "gold.tag-star.trail-snow", "bad flair ignored");
+  });
+});

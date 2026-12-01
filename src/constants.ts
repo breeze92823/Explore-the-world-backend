@@ -26,6 +26,19 @@ export const PURCHASE_COUNT_MAX = 1e6;
 export const STAMPS_MAX = 64;
 export const STAMP_TEXT_MAX = 48;
 
+// Engagement systems (client src/progress.js): daily streak, missions, frequent-flyer xp, snow
+// globes found, coin-bought cosmetics, seat-screen best scores, this week's flights.
+export const XP_MAX = 1e9;
+export const STREAK_MAX = 100_000;
+export const MISSIONS_MAX = 8; // missions per list (daily / weekly)
+export const MISSION_SEEN_MAX = 16; // distinct values a "different cities" mission remembers
+export const FOUND_MAX = 256; // snow globe / postcard ids
+export const OWNED_MAX = 128; // cosmetic ids
+export const SCORE_MAX = 1e6;
+export const DAY_TEXT_MAX = 10; // "2026-12-01" / "2026-W49"
+// Roster flair (`setFlair`): "<tier>.<tag>.<trail>" made of slugs, drawn by the other clients.
+export const FLAIR_PATTERN = /^[a-z0-9.-]{0,64}$/;
+
 // Shop item ids (client game.js uses the shop item id), slugs only.
 export const ID_PATTERN = /^[A-Za-z0-9_-]{1,48}$/;
 

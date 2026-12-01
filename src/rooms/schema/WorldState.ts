@@ -14,6 +14,7 @@ export const PlayerState = schema(
     speed: t.float32().default(0), // m/s, for the walk animation
     avatar: t.string().default(""), // Bloxity look JSON, "" = default
     emote: t.string().default(""), // Bloxity emote id being played ("" = none), see presence.ts applyEmote
+    flair: t.string().default(""), // "<tier>.<tag>.<trail>" cosmetics (presence.ts applyFlair), "" = none
   },
   "PlayerState",
 );
