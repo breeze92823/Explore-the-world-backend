@@ -18,6 +18,14 @@ export function applyPose(p: PlayerState, msg: unknown): void {
   if (finite(m.speed)) p.speed = clamp(m.speed, 0, b.speed);
 }
 
+// `emote` { id }: the Bloxity catalogue id (24-char hex string) of the emote this player is playing, "" = stopped.
+// Only a plain id is relayed; the others fetch the clip from Bloxity themselves.
+export function applyEmote(p: PlayerState, msg: unknown): void {
+  const id = (msg as { id?: unknown })?.id;
+  if (id === "" || id === null || id === undefined) p.emote = "";
+  else if (typeof id === "string" && /^[A-Za-z0-9]{1,32}$/.test(id)) p.emote = id;
+}
+
 // `setAvatar` { avatar }: the Bloxity look as an opaque JSON string ("" = default), length-capped.
 export function applyAvatar(p: PlayerState, msg: unknown): void {
   const a = (msg as { avatar?: unknown })?.avatar;
